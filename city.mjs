@@ -7,8 +7,12 @@ for(const m of html.matchAll(/<td [^>]*data-date="([0-9-]+)"[^>]*id="(contributi
  if(n)days.push([m[1],Number(n[1].replaceAll(',',''))||0])
 }
 days.sort()
-if(days.length<360 || !days.some(d=>d[1]))throw Error('Incomplete public calendar')
-const a=days.slice(-364),v=a.map(d=>d[1]),peak=Math.max(...v)
+const a=days.slice(-364)
+const dates=a.map(([date])=>Date.parse(date))
+if(a.length!==364 || dates.some((t,i)=>!Number.isFinite(t) || (i>0 && t-dates[i-1]!==86400000))){
+ throw Error('Expected 52 consecutive weeks. Keeping the previous skyline.')
+}
+const v=a.map(d=>d[1]),peak=Math.max(...v)
 let run=0,best=0
 for(const n of v) best=Math.max(best,run=n?run+1:0)
 let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 350" width="1200" height="350"><defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#07111d"/><stop offset="1" stop-color="#053332"/></linearGradient></defs><rect width="1200" height="350" fill="url(#bg)" rx="22"/><g font-family="monospace" fill="#7fffd1">'
@@ -25,8 +29,8 @@ label(44,235,v.filter(Boolean).length+' active days',22,'#e0fff3')
 label(44,271,'Best streak  '+best+' days',22,'#e0fff3')
 label(44,319,'Through '+a.at(-1)[0],17,'#9ab8c9')
 for(let i=0;i<364;i++){
- const k=i%52,l=Math.floor(i/52),x=427+13*k-12*l,y=155+2*k+10*l,n=v[k*7+l],h=Math.round(114*Math.sqrt(n/peak))
- const top=n===peak?'#ffe5a1':n?'#91ffde':'#16434a'
+ const k=i%52,l=Math.floor(i/52),x=427+13*k-12*l,y=155+2*k+10*l,n=v[k*7+l],h=n?Math.round(114*Math.sqrt(n/peak)):0
+ const top=n && n===peak?'#ffe5a1':n?'#91ffde':'#16434a'
  svg+='<path fill="'+top+'" d="M'+x+' '+(y-h)+'l11 2 -10 8 -11 -2Z"/>'
  if(n)svg+='<path fill="#15bcaa" d="M'+(x-10)+' '+(y-h+8)+'l11 2v'+h+'l-11 -2Z"/><path fill="#137381" d="M'+(x+1)+' '+(y-h+10)+'l10 -8v'+h+'l-10 8Z"/>'
  if(n){
